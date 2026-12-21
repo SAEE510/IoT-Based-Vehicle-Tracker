@@ -160,15 +160,19 @@ Vehicle location, movement, and telemetry are simulated. Lock/unlock controls ar
 
 Hardware integration and real-world vehicle tracking are future development goals.
 
+
 ## 📸 Dashboard Screenshots
 
 ### Dashboard Overview
+
 ![Dashboard Overview](screenshots/gps-tracker-d1.png)
 
 ### Security Alerts
+
 ![Security Alerts](screenshots/gps-tracker-d2.png)
 
 ### Recent GPS History
+
 ![GPS History](screenshots/gps-tracker-d3.png)
 
 
