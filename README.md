@@ -165,15 +165,15 @@ Hardware integration and real-world vehicle tracking are future development goal
 
 ### Dashboard Overview
 
-![Dashboard Overview](https://raw.githubusercontent.com/SAEE510/IoT-Based-Vehicle-Tracker/main/screenshots/gps-tracker-d1.png)
+![Dashboard Overview] (screenshots/gps-tracker-d1.png)
 
 ### Security Alerts
 
-![Security Alerts](https://raw.githubusercontent.com/SAEE510/IoT-Based-Vehicle-Tracker/main/screenshots/gps-tracker-d2.png)
+![Security Alerts] (screenshots/gps-tracker-d2.png)
 
 ### Recent GPS History
 
-![GPS History](https://raw.githubusercontent.com/SAEE510/IoT-Based-Vehicle-Tracker/main/screenshots/gps-tracker-d3.png)
+![GPS History] (screenshots/gps-tracker-d3.png)
 
 ## 📜 License
 
