@@ -164,15 +164,15 @@ Hardware integration and real-world vehicle tracking are future development goal
 
 ### Overview
 
-![Dashboard overview](screenshots/gps-tracker-d1.png)
+![Dashboard overview](screenshots\gps-tracker-d1.png)
 
 ### Security Alerts
 
-![Security Alerts](screenshots/gps-tracker-d2.png)
+![Security Alerts](screenshots\gps-tracker-d2.png)
 
 ### Recents GPS History
 
-![GPS History](screenshots/gps-tracker-d3.png)
+![GPS History](screenshots\gps-tracker-d3.png)
 
 
 
