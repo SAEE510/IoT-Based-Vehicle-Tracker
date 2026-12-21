@@ -1,0 +1,356 @@
+[
+    {
+        "id": "34e6db39b5a857e6",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "tab_vehicle",
+        "type": "tab",
+        "label": "IoT Vehicle Tracking Dashboard",
+        "disabled": false,
+        "info": "College demonstration dashboard with simulated GPS, MQTT-ready state and security controls."
+    },
+    {
+        "id": "broker_vehicle",
+        "type": "mqtt-broker",
+        "name": "Vehicle MQTT",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "nodered-vehicle-dashboard",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "ui_base",
+        "type": "ui-base",
+        "name": "Vehicle dashboard",
+        "path": "/dashboard",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "navigationStyle": "default",
+        "titleBarStyle": "default"
+    },
+    {
+        "id": "ui_theme",
+        "type": "ui-theme",
+        "name": "Vehicle theme",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#1565c0",
+            "bgPage": "#f2f4f7",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9e0e8"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "6px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "ui_page",
+        "type": "ui-page",
+        "name": "Vehicle",
+        "ui": "ui_base",
+        "path": "/",
+        "icon": "map-marker",
+        "layout": "grid",
+        "theme": "ui_theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            }
+        ],
+        "order": 1
+    },
+    {
+        "id": "ui_group",
+        "type": "ui-group",
+        "name": "Live vehicle",
+        "page": "ui_page",
+        "width": "3",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": ""
+    },
+    {
+        "id": "inj_sim",
+        "type": "inject",
+        "z": "tab_vehicle",
+        "name": "Automatic vehicle simulation (2 seconds)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "2",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 190,
+        "y": 120,
+        "wires": [
+            [
+                "fn_sim"
+            ]
+        ]
+    },
+    {
+        "id": "fn_sim",
+        "type": "function",
+        "z": "tab_vehicle",
+        "name": "Update simulated GPS + theft detection",
+        "func": "let s = global.get('vehicleState') || {\n  lat:19.0760, lon:72.8777, speed:0, heading:35, ignition:true,\n  armed:false, locked:false, moving:true, tripKm:0, status:'Moving',\n  geofence:'Inside', theft:false, alerts:[], history:[], tick:0,\n  lastUpdate:new Date().toISOString()\n};\nconst route = [\n [19.0760,72.8777],[19.0770,72.8790],[19.0782,72.8804],[19.0791,72.8820],\n [19.0784,72.8835],[19.0770,72.8842],[19.0755,72.8832],[19.0745,72.8815],\n [19.0748,72.8795],[19.0755,72.8782]\n];\ns.tick = (s.tick || 0) + 1;\nlet p = route[s.tick % route.length];\nlet prevLat=s.lat, prevLon=s.lon;\ns.lat=p[0]; s.lon=p[1];\ns.moving = Math.floor(s.tick/12)%2===0;\ns.speed = s.moving ? 22 + (s.tick*7)%34 : 0;\ns.heading = (35 + s.tick*17)%360;\ns.ignition = s.moving;\ns.status = s.moving ? 'Moving' : 'Stopped';\ns.tripKm = (s.tripKm || 0) + (s.speed/3600)*(2/3.6);\n// Demo geofence: route points are inside this demonstration boundary.\ns.geofence = (s.lat>=19.0735 && s.lat<=19.0800 && s.lon>=72.8765 && s.lon<=72.8850) ? 'Inside' : 'Outside';\nif (s.armed && s.moving && !s.theft) {\n  s.theft=true;\n  s.alerts.unshift({time:new Date().toLocaleTimeString(), level:'danger', text:'Possible unauthorized movement detected'});\n}\nif (!s.armed) s.theft=false;\ns.history = s.history || [];\ns.history.unshift({lat:s.lat,lon:s.lon,speed:s.speed,time:new Date().toLocaleTimeString()});\ns.history=s.history.slice(0,12);\ns.alerts=(s.alerts||[]).slice(0,8);\ns.lastUpdate=new Date().toISOString();\nglobal.set('vehicleState',s);\nmsg.payload=s;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "if (!global.get('vehicleState')) global.set('vehicleState',{lat:19.0760,lon:72.8777,speed:0,heading:35,ignition:true,armed:false,locked:false,moving:true,tripKm:0,status:'Moving',geofence:'Inside',theft:false,alerts:[{time:new Date().toLocaleTimeString(),level:'info',text:'Tracking simulator initialized'}],history:[],tick:0,lastUpdate:new Date().toISOString()});",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "http_dash",
+        "type": "http in",
+        "z": "tab_vehicle",
+        "name": "Dashboard page",
+        "url": "/vehicle-dashboard",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 260,
+        "wires": [
+            [
+                "tpl_dash"
+            ]
+        ]
+    },
+    {
+        "id": "tpl_dash",
+        "type": "template",
+        "z": "tab_vehicle",
+        "name": "Dark vehicle dashboard (Leaflet + OSM)",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "handlebars",
+        "syntax": "mustache",
+        "template": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>IoT Vehicle Tracking & Theft Prevention</title>\n<link rel=\"stylesheet\" href=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.css\"><style>\n:root{--bg:#080d18;--panel:#111a2b;--panel2:#172338;--line:#25344d;--muted:#91a2bb;--text:#edf4ff;--cyan:#39c6d8;--green:#36d399;--red:#ff657a;--amber:#f7bd4b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#172943 0,#080d18 42%);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}.wrap{max-width:1500px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px}.title{font-size:25px;font-weight:800;margin:5px 0}.sub{color:var(--muted)}.live{border:1px solid #235b50;background:#102b2a;color:#70e6bd;border-radius:30px;padding:9px 13px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}.card{background:linear-gradient(145deg,var(--panel),#0e1726);border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 12px 30px #0002}.metric-label{color:var(--muted);font-size:12px}.metric{font-size:27px;font-weight:800;margin:9px 0 3px}.unit{font-size:12px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr);gap:14px}.mapcard{padding:0;overflow:hidden}.cardhead{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}.cardhead h3{margin:0;font-size:14px}#map{height:430px;background:#182235}.side{display:grid;gap:14px;align-content:start}.statusrow{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}.statusrow:last-child{border:0}.muted{color:var(--muted)}.pill{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#23334b}.ok{color:var(--green);background:#12352f}.bad{color:var(--red);background:#3a1b29}.warn{color:var(--amber);background:#3b2d16}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}button{border:1px solid var(--line);border-radius:9px;padding:11px 9px;color:var(--text);background:#1a2940;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.2)}.primary{background:#087f91;border-color:#159db0}.danger{background:#49202c;border-color:#803246}.alert{padding:10px;border-radius:9px;background:#17253a;margin:8px 0;border-left:3px solid var(--cyan);font-size:12px}.alert.dangerline{border-color:var(--red)}.alert small{display:block;color:var(--muted);margin-top:4px}.history{max-height:205px;overflow:auto}.histrow{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0;font-size:12px}.footer{color:var(--muted);font-size:11px;text-align:center;padding:18px}.tag{color:var(--cyan)}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}#map{height:360px}}@media(max-width:520px){.wrap{padding:13px}.title{font-size:19px}.grid{gap:8px}.metric{font-size:22px}.top{align-items:flex-start}}\n</style></head><body><div class=\"wrap\"><header class=\"top\"><div><div class=\"eyebrow\">SMART MOBILITY • IOT SECURITY</div><div class=\"title\">Vehicle Tracking & Theft Prevention</div><div class=\"sub\">Live demonstration console · Vehicle ID: MH-01-DEMO</div></div><div class=\"live\">● SIMULATION LIVE</div></header>\n<section class=\"grid\"><div class=\"card\"><div class=\"metric-label\">VEHICLE SPEED</div><div class=\"metric\"><span id=\"speed\">0</span> <span class=\"unit\">km/h</span></div><div class=\"unit\" id=\"motion\">Waiting for telemetry</div></div><div class=\"card\"><div class=\"metric-label\">TRIP DISTANCE</div><div class=\"metric\"><span id=\"trip\">0.00</span> <span class=\"unit\">km</span></div><div class=\"unit\">Simulated journey</div></div><div class=\"card\"><div class=\"metric-label\">GPS LATITUDE</div><div class=\"metric\" style=\"font-size:20px\" id=\"lat\">--</div><div class=\"unit\">GPS longitude: <span id=\"lon\">--</span></div></div><div class=\"card\"><div class=\"metric-label\">SECURITY STATUS</div><div class=\"metric\" style=\"font-size:21px\" id=\"security\">DISARMED</div><div class=\"unit\" id=\"securityHint\">Vehicle monitoring inactive</div></div></section>\n<div class=\"layout\"><section class=\"card mapcard\"><div class=\"cardhead\"><h3>📍 Live vehicle location</h3><span class=\"pill ok\" id=\"gpspill\">GPS SIMULATED</span></div><div id=\"map\"></div><div class=\"cardhead\"><span class=\"muted\" style=\"font-size:12px\">Map tiles © OpenStreetMap contributors</span><span class=\"tag\" id=\"updated\">Updating…</span></div></section>\n<aside class=\"side\"><section class=\"card\"><div class=\"cardhead\" style=\"padding:0 0 12px\"><h3>Vehicle diagnostics</h3><span class=\"pill ok\" id=\"statepill\">ONLINE</span></div><div class=\"statusrow\"><span class=\"muted\">Vehicle state</span><b id=\"state\">--</b></div><div class=\"statusrow\"><span class=\"muted\">Ignition</span><b id=\"ignition\">--</b></div><div class=\"statusrow\"><span class=\"muted\">Geofence</span><b id=\"geofence\">--</b></div><div class=\"statusrow\"><span class=\"muted\">Immobilizer</span><b id=\"lock\">UNLOCKED</b></div><div class=\"statusrow\"><span class=\"muted\">Heading</span><b><span id=\"heading\">--</span>°</b></div></section>\n<section class=\"card\"><h3 style=\"margin:0 0 5px\">Security controls</h3><div class=\"muted\" style=\"font-size:12px\">Demo controls only — no real vehicle circuit is connected.</div><div class=\"buttons\"><button class=\"primary\" onclick=\"control('arm')\">Arm security</button><button onclick=\"control('disarm')\">Disarm</button><button onclick=\"control('lock')\">Lock demo</button><button onclick=\"control('unlock')\">Unlock demo</button><button class=\"danger\" style=\"grid-column:1/-1\" onclick=\"control('theft')\">⚠ Trigger theft demo</button></div><div id=\"controlmsg\" class=\"unit\" style=\"margin-top:10px\">Controls ready.</div></section>\n<section class=\"card\"><h3 style=\"margin:0 0 10px\">Recent security alerts</h3><div id=\"alerts\"><div class=\"muted\">No alerts yet.</div></div></section></aside></div>\n<section class=\"card\" style=\"margin-top:14px\"><div class=\"cardhead\" style=\"padding:0 0 10px\"><h3>Recent GPS history</h3><span class=\"muted\" style=\"font-size:11px\">Last 12 simulator updates</span></div><div class=\"history\" id=\"history\"><div class=\"muted\">Collecting GPS points…</div></div></section>\n<div class=\"footer\">College prototype · Simulated GPS and security events · Not intended for real vehicle immobilization</div></div>\n<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script><script>\nconst map=L.map('map',{zoomControl:true}).setView([19.0760,72.8777],16);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);const carIcon=L.divIcon({className:'',html:'<div style=\"font-size:27px;filter:drop-shadow(0 2px 3px #000)\">🚙</div>',iconSize:[32,32],iconAnchor:[16,16]});const marker=L.marker([19.0760,72.8777],{icon:carIcon}).addTo(map).bindPopup('Demo vehicle · MH-01-DEMO');const path=L.polyline([],{color:'#27c5d8',weight:4,opacity:.8}).addTo(map);const fence=L.circle([19.0767,72.8810],{radius:500,color:'#36d399',fillOpacity:.035,dashArray:'7 7'}).addTo(map);\nfunction setText(id,v){document.getElementById(id).textContent=v}function esc(s){return String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]))}\nasync function refresh(){try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const s=await r.json();setText('speed',Math.round(s.speed));setText('trip',Number(s.tripKm||0).toFixed(2));setText('lat',Number(s.lat).toFixed(5));setText('lon',Number(s.lon).toFixed(5));setText('motion',s.status+' · simulated telemetry');setText('security',s.armed?'ARMED':'DISARMED');setText('securityHint',s.theft?'Possible unauthorized movement!':(s.armed?'Monitoring enabled':'Vehicle monitoring inactive'));setText('state',s.status);setText('ignition',s.ignition?'ON':'OFF');setText('geofence',s.geofence);setText('lock',s.locked?'LOCKED (DEMO)':'UNLOCKED');setText('heading',Math.round(s.heading));setText('updated','Updated '+new Date(s.lastUpdate).toLocaleTimeString());document.getElementById('security').style.color=s.theft?'#ff657a':(s.armed?'#36d399':'#f7bd4b');document.getElementById('statepill').className='pill '+(s.theft?'bad':'ok');setText('statepill',s.theft?'ALERT':'ONLINE');marker.setLatLng([s.lat,s.lon]);path.addLatLng([s.lat,s.lon]);if(path.getLatLngs().length>80)path.setLatLngs(path.getLatLngs().slice(-80));if(!window.mapCentered){map.setView([s.lat,s.lon],16);window.mapCentered=true;}document.getElementById('alerts').innerHTML=(s.alerts||[]).length?s.alerts.map(a=>`<div class=\"alert ${a.level==='danger'?'dangerline':''}\">${esc(a.text)}<small>${esc(a.time)}</small></div>`).join(''):'<div class=\"muted\">No alerts yet.</div>';document.getElementById('history').innerHTML=(s.history||[]).map(h=>`<div class=\"histrow\"><span>${esc(h.time)} · ${Number(h.lat).toFixed(5)}, ${Number(h.lon).toFixed(5)}</span><b>${Math.round(h.speed)} km/h</b></div>`).join('')||'<div class=\"muted\">Collecting GPS points…</div>';document.getElementById('gpspill').textContent='GPS SIMULATED · '+s.geofence.toUpperCase();}catch(e){setText('statepill','API OFFLINE');document.getElementById('statepill').className='pill bad';}}\nasync function control(action){try{const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});const j=await r.json();setText('controlmsg',j.message||'Command sent');await refresh();}catch(e){setText('controlmsg','Control request failed: '+e.message)}}refresh();setInterval(refresh,1500);\n</script></body></html>",
+        "output": "str",
+        "x": 470,
+        "y": 260,
+        "wires": [
+            [
+                "http_resp_dash"
+            ]
+        ]
+    },
+    {
+        "id": "http_resp_dash",
+        "type": "http response",
+        "z": "tab_vehicle",
+        "name": "Return dashboard HTML",
+        "statusCode": "",
+        "headers": {},
+        "x": 750,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "http_state",
+        "type": "http in",
+        "z": "tab_vehicle",
+        "name": "Get simulator state",
+        "url": "/api/state",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 360,
+        "wires": [
+            [
+                "fn_get"
+            ]
+        ]
+    },
+    {
+        "id": "fn_get",
+        "type": "function",
+        "z": "tab_vehicle",
+        "name": "Read latest vehicle state",
+        "func": "const s=global.get('vehicleState') || {lat:19.0760,lon:72.8777,speed:0,heading:0,ignition:false,armed:false,locked:false,moving:false,tripKm:0,status:'Stopped',geofence:'Inside',theft:false,alerts:[],history:[],lastUpdate:new Date().toISOString()};\nmsg.headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*'};\nmsg.payload=s; return msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 360,
+        "wires": [
+            [
+                "http_resp_state"
+            ]
+        ]
+    },
+    {
+        "id": "http_resp_state",
+        "type": "http response",
+        "z": "tab_vehicle",
+        "name": "Return JSON state",
+        "statusCode": "",
+        "headers": {},
+        "x": 710,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "http_control",
+        "type": "http in",
+        "z": "tab_vehicle",
+        "name": "Dashboard control commands",
+        "url": "/api/control",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 190,
+        "y": 460,
+        "wires": [
+            [
+                "fn_control"
+            ]
+        ]
+    },
+    {
+        "id": "fn_control",
+        "type": "function",
+        "z": "tab_vehicle",
+        "name": "Apply demo security controls",
+        "func": "let s=global.get('vehicleState') || {};\nconst action=(msg.payload && msg.payload.action) || '';\nlet message='Unknown command';\nif(action==='arm'){s.armed=true;message='Security armed. Movement will trigger a demo alert.';}\nelse if(action==='disarm'){s.armed=false;s.theft=false;message='Security disarmed.';}\nelse if(action==='lock'){s.locked=true;message='Demo immobilizer locked (visual simulation only).';}\nelse if(action==='unlock'){s.locked=false;message='Demo immobilizer unlocked (visual simulation only).';}\nelse if(action==='theft'){s.theft=true;s.alerts=s.alerts||[];s.alerts.unshift({time:new Date().toLocaleTimeString(),level:'danger',text:'MANUAL DEMO: Unauthorized vehicle movement alert'});s.alerts=s.alerts.slice(0,8);message='Theft alert generated for demonstration.';}\nglobal.set('vehicleState',s);\nmsg.headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*'};\nmsg.payload={ok:true,message,state:s};return msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 460,
+        "wires": [
+            [
+                "http_resp_control"
+            ]
+        ]
+    },
+    {
+        "id": "http_resp_control",
+        "type": "http response",
+        "z": "tab_vehicle",
+        "name": "Return control result",
+        "statusCode": "",
+        "headers": {},
+        "x": 740,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "108233ac0a8b8ea6",
+        "type": "mqtt out",
+        "z": "tab_vehicle",
+        "name": "",
+        "topic": "vehicle/telemetry",
+        "qos": "0",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "broker_vehicle",
+        "x": 250,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "74eb3785f3ce541e",
+        "type": "mqtt in",
+        "z": "tab_vehicle",
+        "name": "",
+        "topic": "vehicle/telemetry",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "broker_vehicle",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 540,
+        "y": 560,
+        "wires": [
+            [
+                "81ec92934b8c65e1"
+            ]
+        ]
+    },
+    {
+        "id": "81ec92934b8c65e1",
+        "type": "debug",
+        "z": "tab_vehicle",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 860,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "bbdfbb1ced5d0346",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.41.0"
+        }
+    }
+]
